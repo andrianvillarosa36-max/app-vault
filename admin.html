@@ -64,6 +64,7 @@
       <h2 id="form-title">Add an app or a new version</h2>
       <p class="notice" id="mode-note" hidden></p>
       <form id="form" class="form" novalidate>
+        <div id="app-fields" class="form">
         <div class="field">
           <label for="f-name">App name</label>
           <input id="f-name" list="dl-names" maxlength="60" autocomplete="off">
@@ -84,6 +85,7 @@
             <label for="f-icon">App icon <span class="opt">(optional)</span></label>
             <input id="f-icon" type="file" accept="image/*">
           </div>
+        </div>
         </div>
 
         <div id="release-fields" class="form">
@@ -112,6 +114,7 @@
             <div class="field">
               <label for="f-file">App file</label>
               <input id="f-file" type="file">
+              <small id="f-file-note" hidden>Leave empty to keep the current file.</small>
             </div>
             <div class="field">
               <label for="f-size">Size</label>

@@ -199,19 +199,36 @@
     return null;
   }
 
-  function fileRow(release, best) {
-    var title = [release.os, release.architecture].filter(Boolean).join(" \u00b7 ");
-    var detail = ["Version " + release.version, release.size, V.prettyDate(release.date)].filter(Boolean).join(" \u00b7 ");
-    var url = V.downloadUrl(release);
-    var button = url
-      ? h("a", { class: "btn", href: url, rel: "noopener", download: "", text: "Download" })
-      : h("a", { class: "btn", "aria-disabled": "true", text: "Soon" });
-    return h("div", { class: "file" + (best ? " best" : "") }, [
-      h("div", {}, [
-        h("b", {}, [document.createTextNode(title || "File"), best ? h("span", { class: "tag accent", text: "Recommended", style: "margin-left:8px" }) : null]),
-        h("small", { text: detail }),
-      ]),
-      button,
+  function stat(value, label) {
+    return h("div", { class: "stat" }, [h("b", { text: value }), h("span", { text: label })]);
+  }
+
+  // The details of the build that is selected: four boxes, and the information table.
+  function statsOf(release) {
+    return h("div", { class: "stats" }, [
+      stat(release.version, "Version"),
+      stat(release.size || "-", "Size"),
+      stat(release.os || "-", "OS"),
+      stat(V.prettyDate(release.date) || "-", "Updated"),
+    ]);
+  }
+
+  function infoOf(app, release) {
+    var rows = [
+      ["App name", app.name],
+      ["Category", app.category || "Other"],
+      ["Version", release.version],
+      ["Size", release.size || "-"],
+      ["OS", release.os || "-"],
+      ["Architecture", release.architecture || "-"],
+      ["Release date", V.prettyDate(release.date) || "-"],
+      ["File type", V.fileType(release) || "-"],
+    ];
+    return h("section", { class: "panel" }, [
+      h("h2", { text: "Information" }),
+      h("table", { class: "info" }, h("tbody", {}, rows.map(function (row) {
+        return h("tr", {}, [h("th", { scope: "row", text: row[0] }), h("td", { text: row[1] })]);
+      }))),
     ]);
   }
 
@@ -233,7 +250,8 @@
 
     document.title = app.name + " \u00b7 APP Vault";
     var releases = V.releasesOf(app);
-    var newest = releases[0] || null;
+    // With one build there is nothing to choose, so it is selected. With several, nothing is until one is tapped.
+    var selected = releases.length === 1 ? releases[0] : null;
 
     view.append(h("p", { class: "crumbs" }, [
       h("a", { href: "index.html", text: "Apps" }),
@@ -252,29 +270,35 @@
       ]),
     ]));
 
-    if (newest) {
-      view.append(h("div", { class: "stats" }, [
-        stat(newest.version, "Version"),
-        stat(newest.size || "-", "Size"),
-        stat(newest.os || "-", "OS"),
-        stat(V.prettyDate(newest.date) || "-", "Updated"),
-      ]));
-    }
-
-    // The files to download. With several builds of the same OS, arm64-v8a is the one most phones need.
+    // The download list. Tapping a build selects it; tapping it again clears the selection.
+    var rows = [];
     var files = h("div", { class: "files" });
-    var androidCount = releases.filter(function (r) { return r.os === "Android"; }).length;
-    var bestDone = false;
     releases.forEach(function (release) {
-      var best = false;
-      if (androidCount > 1 && release.os === "Android" && release.architecture === "arm64-v8a" && !bestDone) {
-        best = true;
-        bestDone = true;
-      }
-      files.append(fileRow(release, best));
+      var title = [release.os, release.architecture].filter(Boolean).join(" \u00b7 ") || "File";
+      var detail = ["Version " + release.version, release.size, V.prettyDate(release.date)].filter(Boolean).join(" \u00b7 ");
+      var url = V.downloadUrl(release);
+      var pick = h("button", { class: "pick", type: "button", "aria-pressed": "false" }, [
+        h("span", { class: "check", "aria-hidden": "true" }),
+        h("span", { class: "file-text" }, [h("b", { text: title }), h("small", { text: detail })]),
+      ]);
+      var download = url
+        ? h("a", { class: "btn", href: url, rel: "noopener", download: "", text: "Download" })
+        : h("a", { class: "btn", "aria-disabled": "true", text: "Soon" });
+      var row = h("div", { class: "file" }, [pick, download]);
+      row.addEventListener("click", function (event) {
+        if (event.target.closest && event.target.closest("a")) return;   // the Download button only downloads
+        selected = selected === release ? null : release;
+        refresh();
+      });
+      rows.push({ release: release, row: row, pick: pick });
+      files.append(row);
     });
+
     var panel = h("section", { class: "panel", "aria-labelledby": "dl-title" }, [h("h2", { id: "dl-title", text: "Download" })]);
     panel.append(releases.length ? files : h("p", { class: "hint", text: "No files yet." }));
+    var pickHint = releases.length > 1 ? h("p", { class: "hint", text: "Tap a file to see its details." }) : null;
+    if (pickHint) panel.append(pickHint);
+    var androidCount = releases.filter(function (r) { return r.os === "Android"; }).length;
     if (androidCount > 1) {
       panel.append(h("p", { class: "hint" }, [
         h("strong", { text: "Which one? " }),
@@ -286,29 +310,13 @@
     }
     view.append(panel);
 
+    var statsBox = h("div", {});
+    view.append(statsBox);
     if (app.description) {
       view.append(h("section", { class: "panel" }, [h("h2", { text: "About" }), h("p", { class: "about", text: app.description })]));
     }
-
-    if (newest) {
-      var archs = archsOf(app);
-      var rows = [
-        ["App name", app.name],
-        ["Category", app.category || "Other"],
-        ["Latest version", newest.version],
-        ["Size", newest.size || "-"],
-        ["OS", Array.from(new Set(releases.map(function (r) { return r.os; }).filter(Boolean))).join(", ") || "-"],
-        ["Architecture", archs.join(", ") || "-"],
-        ["Release date", V.prettyDate(newest.date) || "-"],
-        ["File type", Array.from(new Set(releases.map(V.fileType).filter(Boolean))).join(", ") || "-"],
-      ];
-      view.append(h("section", { class: "panel" }, [
-        h("h2", { text: "Information" }),
-        h("table", { class: "info" }, h("tbody", {}, rows.map(function (row) {
-          return h("tr", {}, [h("th", { scope: "row", text: row[0] }), h("td", { text: row[1] })]);
-        }))),
-      ]));
-    }
+    var infoBox = h("div", {});
+    view.append(infoBox);
 
     var steps = releases.some(function (r) { return r.os === "Android"; }) ? stepsFor("Android") : null;
     if (steps) {
@@ -318,10 +326,23 @@
         h("p", { class: "hint", text: "Your phone may show a Google Play Protect notice, because the app does not come from the Play Store. That is normal for apps installed from a website. To update later, download the newest version and install it over the old one." }),
       ]));
     }
-  }
 
-  function stat(value, label) {
-    return h("div", { class: "stat" }, [h("b", { text: value }), h("span", { text: label })]);
+    // Shows the selection and the details of the selected build only.
+    function refresh() {
+      rows.forEach(function (entry) {
+        var on = entry.release === selected;
+        entry.row.classList.toggle("selected", on);
+        entry.pick.setAttribute("aria-pressed", on ? "true" : "false");
+      });
+      statsBox.textContent = "";
+      infoBox.textContent = "";
+      if (pickHint) pickHint.hidden = !!selected;
+      if (selected) {
+        statsBox.append(statsOf(selected));
+        infoBox.append(infoOf(app, selected));
+      }
+    }
+    refresh();
   }
 
   // ---------------------------------------------------------------- start

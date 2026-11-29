@@ -22,7 +22,9 @@
     Other: ["universal"],
   };
 
-  var S = { repo: "", token: "", apps: [], busy: false, mode: "release", editId: "" };
+  // mode: "release" adds an app or a build, "edit" changes an app's details, "build" changes one build.
+  var S = { repo: "", token: "", apps: [], busy: false, mode: "release", editId: "", editUrl: "" };
+  var lastNote = "";   // something worth telling the person after a save (for example a file that could not be removed)
 
   function $(id) { return document.getElementById(id); }
 
@@ -279,12 +281,14 @@
   }
 
   function validate(v) {
-    if (!v.name) return "Enter the app name.";
-    if (!V.slug(v.name)) return "The app name needs some letters or numbers.";
+    if (S.mode !== "build") {
+      if (!v.name) return "Enter the app name.";
+      if (!V.slug(v.name)) return "The app name needs some letters or numbers.";
+    }
     if (S.mode === "edit") return "";
     if (!/^[0-9A-Za-z][0-9A-Za-z._+-]{0,19}$/.test(v.version)) return "Enter the app version, for example 1.0.0.";
     if (!/^\d{4}-\d{2}-\d{2}$/.test(v.date)) return "Pick the release date.";
-    if (!v.file) return "Choose the app file to upload.";
+    if (S.mode === "release" && !v.file) return "Choose the app file to upload.";
     return "";
   }
 
@@ -319,18 +323,36 @@
     return id ? S.apps.filter(function (app) { return app.id === id; })[0] || null : null;
   }
 
-  function setMode(mode, app) {
+  function setMode(mode, app, release) {
     S.mode = mode;
-    S.editId = mode === "edit" && app ? app.id : "";
-    $("release-fields").hidden = mode === "edit";
-    $("f-go").textContent = mode === "edit" ? "Save details" : "Upload and publish";
-    $("f-cancel").hidden = mode !== "edit";
-    $("form-title").textContent = mode === "edit" ? "Edit app details" : "Add an app or a new version";
-    say("mode-note", mode === "edit" && app ? "Editing the details of " + app.name + ". Its files are not changed." : "", "");
-    if (app) {
+    S.editId = mode !== "release" && app ? app.id : "";
+    S.editUrl = mode === "build" && release ? release.url : "";
+    $("app-fields").hidden = mode === "build";        // a build has no name, description or category of its own
+    $("release-fields").hidden = mode === "edit";     // an app's details have no version, size or file
+    $("f-file-note").hidden = mode !== "build";
+    $("f-go").textContent = mode === "edit" ? "Save details" : (mode === "build" ? "Save changes" : "Upload and publish");
+    $("f-cancel").hidden = mode === "release";
+    $("f-cancel").textContent = mode === "build" ? "Cancel" : "Cancel editing";
+    $("form-title").textContent = mode === "edit" ? "Edit app details" : (mode === "build" ? "Edit a build" : "Add an app or a new version");
+    if (mode === "edit" && app) {
+      say("mode-note", "Editing the details of " + app.name + ". Its builds are not changed.", "");
+    } else if (mode === "build" && app && release) {
+      say("mode-note", "Editing " + app.name + " \u00b7 " + [release.os, release.architecture, "v" + release.version].filter(Boolean).join(" \u00b7 ") + ". Only this build changes.", "");
+    } else {
+      say("mode-note", "", "");
+    }
+    if (app && mode === "edit") {
       $("f-name").value = app.name || "";
       $("f-desc").value = app.description || "";
       $("f-cat").value = app.category || "";
+    }
+    if (app && release && mode === "build") {
+      $("f-os").value = ARCHITECTURES[release.os] ? release.os : "Other";
+      fillArchitectures();
+      $("f-arch").value = release.architecture || "";
+      $("f-version").value = release.version || "";
+      $("f-date").value = release.date || today();
+      $("f-size").value = release.size || "";
     }
   }
 
@@ -384,6 +406,19 @@
     $("f-go").disabled = busy;
   }
 
+  // Puts the file on GitHub: a Release first, the repository's files/ folder if the browser blocks that.
+  async function storeFile(file, filename, tag, title) {
+    try {
+      return await storeViaRelease(file, filename, tag, title, setBar);
+    } catch (e) {
+      if (!e.network) throw e;
+      var note = $("progress-note");
+      note.hidden = false;
+      note.textContent = "The browser blocked the direct upload, so the file is being saved inside the repository instead.";
+      return await storeInRepo(file, filename);
+    }
+  }
+
   async function saveRelease(v) {
     var id = V.slug(v.name);
     var existing = existingFor(v.name);
@@ -405,16 +440,7 @@
     steps.now(step);
     var base = [id, v.version, v.os, architecture].map(clean).join("-").toLowerCase();
     var filename = base + "." + extensionOf(v.file.name);
-    var stored;
-    try {
-      stored = await storeViaRelease(v.file, filename, base, v.name + " " + v.version + " (" + v.os + " " + architecture + ")", setBar);
-    } catch (e) {
-      if (!e.network) throw e;
-      var note = $("progress-note");
-      note.hidden = false;
-      note.textContent = "The browser blocked the direct upload, so the file is being saved inside the repository instead.";
-      stored = await storeInRepo(v.file, filename);
-    }
+    var stored = await storeFile(v.file, filename, base, v.name + " " + v.version + " (" + v.os + " " + architecture + ")");
     setBar(1);
     steps.done(step++);
 
@@ -462,6 +488,55 @@
     return id;
   }
 
+  // Changes one build: its OS, architecture, version, date and size, and (only if a file is chosen) its file.
+  async function saveBuild(v) {
+    var id = S.editId;
+    var url = S.editUrl;
+    var app = S.apps.filter(function (a) { return a.id === id; })[0];
+    var old = app ? (app.releases || []).filter(function (r) { return r.url === url; })[0] : null;
+    if (!old) throw problem("That build is no longer on the site.", 0, false);
+    var architecture = v.architecture || "universal";
+    var clash = app.releases.some(function (r) { return r !== old && r.os === v.os && r.architecture === architecture && r.version === v.version; });
+    if (clash) throw problem("Another build of " + app.name + " already has this OS, architecture and version.", 0, false);
+
+    var steps = startProgress(v.file ? ["Uploading the new file", "Saving the changes"] : ["Saving the changes"]);
+    var step = 0;
+    var stored = null;
+    if (v.file) {
+      steps.now(step);
+      // a new name each time, so the new file never clashes with the old one
+      var base = [id, v.version, v.os, architecture, Date.now().toString(36)].map(clean).join("-").toLowerCase();
+      var filename = base + "." + extensionOf(v.file.name);
+      stored = await storeFile(v.file, filename, base, app.name + " " + v.version + " (" + v.os + " " + architecture + ")");
+      setBar(1);
+      steps.done(step++);
+    }
+
+    steps.now(step);
+    var size = v.size || (v.file ? V.formatSize(v.file.size) : old.size || "");
+    await mutate(function (apps) {
+      var found = apps.filter(function (a) { return a.id === id; })[0];
+      var build = found ? (found.releases || []).filter(function (r) { return r.url === url; })[0] : null;
+      if (!build) throw problem("That build is no longer on the site.", 0, false);
+      build.os = v.os;
+      build.architecture = architecture;
+      build.version = v.version;
+      build.date = v.date;
+      build.size = size;
+      if (stored) {
+        build.url = stored.url;
+        build.sizeBytes = v.file.size;
+        delete build.tag;
+        delete build.path;
+        if (stored.tag) build.tag = stored.tag;
+        if (stored.path) build.path = stored.path;
+      }
+    }, "Edit " + app.name + " " + v.version + " (" + v.os + " " + architecture + ")");
+    steps.done(step);
+    if (stored) lastNote = await removeStored(old);   // the replaced file is deleted from GitHub
+    return id;
+  }
+
   async function onSubmit(event) {
     event.preventDefault();
     if (S.busy) return;
@@ -474,9 +549,10 @@
     say("f-message", "");
     setBusy(true);
     try {
-      var id = S.mode === "edit" ? await saveEdit(v) : await saveRelease(v);
+      lastNote = "";
+      var id = S.mode === "edit" ? await saveEdit(v) : (S.mode === "build" ? await saveBuild(v) : await saveRelease(v));
       resetForm();
-      say("f-message", "Saved. The site shows it in about a minute.", "good");
+      say("f-message", "Saved. The site shows it in about a minute." + (lastNote ? " " + lastNote : ""), lastNote ? "bad" : "good");
       $("f-message").append(h("a", { href: V.installPage({ id: id }), text: " Open its page" }));
       fillLists();
       drawList();
@@ -508,7 +584,10 @@
         var label = [release.os, release.architecture, "v" + release.version, release.size].filter(Boolean).join(" \u00b7 ");
         return h("div", { class: "manage-rel" }, [
           h("span", { text: label }),
-          button("Remove", "danger small", function () { deleteRelease(app, release); }),
+          h("div", { class: "actions" }, [
+            button("Edit", "ghost small", function () { startEditingBuild(app, release); }),
+            button("Remove", "danger small", function () { deleteRelease(app, release); }),
+          ]),
         ]);
       });
       box.append(h("div", { class: "manage-app" }, [
@@ -537,6 +616,12 @@
   function startEditing(app) {
     resetForm();
     setMode("edit", app);
+    $("form-panel").scrollIntoView({ behavior: "smooth" });
+  }
+
+  function startEditingBuild(app, release) {
+    resetForm();
+    setMode("build", app, release);
     $("form-panel").scrollIntoView({ behavior: "smooth" });
   }
 
