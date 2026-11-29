@@ -103,6 +103,7 @@ img { display: block; }
 
 table.apps {
   width: 100%;
+  table-layout: fixed;
   border-collapse: collapse;
 }
 
@@ -150,6 +151,14 @@ td.col-install { white-space: nowrap; }
   font-weight: 600;
   font-size: 1.02rem;
   overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+.pill-arch {
+  background: var(--bg);
+  color: var(--muted);
+  border: 1px solid var(--line);
+  font-size: 0.8rem;
 }
 
 .pill {
@@ -312,20 +321,24 @@ td.col-install { white-space: nowrap; }
 
 /* ---------- small screens ---------- */
 
+
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+}
+
 @media (max-width: 520px) {
-  .wrap { padding: 28px 14px 44px; }
+  .wrap { padding: 24px 10px 44px; }
   .brand-name { font-size: 1.8rem; }
-  .apps th, .apps td { padding: 14px 12px; }
-  .app-link { gap: 10px; }
-  .app-icon { width: 42px; height: 42px; border-radius: 12px; }
-  .app-name { font-size: 0.95rem; }
-  .btn { padding: 9px 16px; font-size: 0.92rem; }
+  .apps th, .apps td { padding: 12px 6px; }
+  .apps th { font-size: 0.65rem; letter-spacing: 0.03em; }
+  .app-link { gap: 8px; }
+  .app-icon { width: 36px; height: 36px; border-radius: 10px; }
+  .app-name { font-size: 0.88rem; line-height: 1.25; }
+  .pill { padding: 3px 8px; font-size: 0.76rem; }
+  .btn { padding: 8px 12px; font-size: 0.84rem; }
   .app-head { gap: 14px; }
   .app-head .app-icon { width: 76px; height: 76px; border-radius: 20px; }
   .app-title { font-size: 1.5rem; }
   .release, .how { padding: 20px; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  * { transition: none !important; }
 }
