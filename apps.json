@@ -5,8 +5,18 @@
       "name": "Rian Dormitory",
       "description": "The Rian Dormitory app: monthly dues and receipts, announcements and messages for residents, and a management dashboard for the admin. New residents register with their Student ID, then wait for the admin to approve the account.",
       "category": "Social",
-      "icon": "rian-dormitory.svg",
+      "icon": "icons/rian-dormitory-mx2f8728.png",
       "releases": [
+        {
+          "os": "Android",
+          "architecture": "armeabi-v7a",
+          "version": "1.0.0",
+          "size": "36.07 MB",
+          "sizeBytes": 37825172,
+          "date": "2026-11-30",
+          "url": "files/rian-dormitory-1.0.0-android-armeabi-v7a.apk",
+          "path": "files/rian-dormitory-1.0.0-android-armeabi-v7a.apk"
+        },
         {
           "os": "Android",
           "architecture": "arm64-v8a",
