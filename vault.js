@@ -62,23 +62,38 @@
       rows.append(h("tr", {}, h("td", { colspan: "4", class: "empty", text: "No apps yet." })));
       return;
     }
+
     apps.forEach(function (app) {
-      var release = firstRelease(app);
-      var arch = release && release.architecture ? release.architecture : "-";
-      var name = h("a", { class: "app-link", href: installPage(app) }, [
-        h("img", { class: "app-icon", src: app.icon, alt: "", width: "52", height: "52", loading: "lazy" }),
-        h("span", { class: "app-name", text: app.name }),
-      ]);
-      rows.append(h("tr", {}, [
-        h("td", {}, name),
-        h("td", {}, h("span", { class: "pill", text: release ? release.version : "-" })),
-        h("td", {}, h("span", { class: "pill pill-arch", text: arch })),
-        h("td", { class: "col-install" },
-          h("a", { class: "btn", href: installPage(app), "aria-label": "Install " + app.name, text: "Install" })),
-      ]));
+      var releases = Array.isArray(app.releases) && app.releases.length ? app.releases : [null];
+
+      releases.forEach(function (release, index) {
+        var arch = release && release.architecture ? release.architecture : "-";
+        var href = release && release.listOnly && release.url
+          ? downloadUrl(release)
+          : installPage(app) + (index > 0 ? "&rel=" + index : "");
+        var targetAttrs = release && release.listOnly && release.url
+          ? { href: href, rel: "noopener" }
+          : { href: href };
+
+        var name = h("a", Object.assign({ class: "app-link" }, targetAttrs), [
+          h("img", { class: "app-icon", src: app.icon, alt: "", width: "52", height: "52", loading: "lazy" }),
+          h("span", { class: "app-name", text: app.name }),
+        ]);
+
+        rows.append(h("tr", {}, [
+          h("td", {}, name),
+          h("td", {}, h("span", { class: "pill", text: release ? release.version : "-" })),
+          h("td", {}, h("span", { class: "pill pill-arch", text: arch })),
+          h("td", { class: "col-install" },
+            h("a", Object.assign({
+              class: "btn",
+              "aria-label": "Install " + app.name + " (" + arch + ")",
+              text: "Install",
+            }, targetAttrs))),
+        ]));
+      });
     });
-    }
-  
+   }
 
   // ---------------------------------------------------------------- the install page
 
@@ -147,8 +162,10 @@
     }
 
     document.title = app.name + " \u00b7 APP Vault";
-    var releases = Array.isArray(app.releases) ? app.releases : [];
-    var main = releases[0];
+    var allReleases = Array.isArray(app.releases) ? app.releases : [];
+    var releases = allReleases.filter(function (release) { return !release.listOnly; });
+    var main = releases[0] || allReleases[0];
+    
 
     view.append(h("header", { class: "app-head" }, [
       h("img", { class: "app-icon", src: app.icon, alt: "", width: "96", height: "96" }),
