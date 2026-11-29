@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Manage · APP Vault</title>
+<meta name="theme-color" content="#f5f5f8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#09090b" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="app-vault-logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-page="admin">
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="index.html"><img src="app-vault-logo.svg" alt="" width="36" height="36"><span>APP Vault</span></a>
+    <span class="spacer"></span>
+    <a class="top-link" href="index.html">View site</a>
+  </div>
+</header>
+
+<main class="wrap">
+  <p class="crumbs"><a href="index.html">Apps</a> / Manage</p>
+  <h1 class="app-title" style="margin-bottom:16px">Manage APP Vault</h1>
+
+  <!-- Step 1: connect to GitHub -->
+  <section class="panel" id="connect-panel">
+    <h2>Connect</h2>
+    <p class="hint" style="margin-top:0">This page saves apps by changing your GitHub repository, so it needs a token that only you have. Nothing is sent anywhere except to GitHub.</p>
+    <form id="connect-form" class="form" style="margin-top:14px" novalidate>
+      <div class="field">
+        <label for="c-repo">Repository</label>
+        <input id="c-repo" placeholder="yourname/app-vault" autocomplete="off" autocapitalize="none" spellcheck="false">
+      </div>
+      <div class="field">
+        <label for="c-token">GitHub token</label>
+        <div class="secret">
+          <input id="c-token" type="password" placeholder="github_pat_..." autocomplete="off" autocapitalize="none" spellcheck="false">
+          <button class="btn ghost small" type="button" id="c-show">Show</button>
+        </div>
+      </div>
+      <label style="display:flex;gap:10px;align-items:center;font-size:0.92rem"><input id="c-keep" type="checkbox" checked> Keep me connected on this device</label>
+      <p class="notice" id="c-message" hidden></p>
+      <button class="btn large" type="submit" id="c-go">Connect</button>
+    </form>
+    <details class="help">
+      <summary>How do I get a token?</summary>
+      <ol>
+        <li>On github.com open your profile picture, then <b>Settings</b>.</li>
+        <li>At the bottom of the left menu open <b>Developer settings</b>, then <b>Personal access tokens</b>, then <b>Fine-grained tokens</b>.</li>
+        <li>Tap <b>Generate new token</b>. Name it "App Vault" and choose when it expires.</li>
+        <li>Under <b>Repository access</b> choose <b>Only select repositories</b> and pick <b>app-vault</b>.</li>
+        <li>Under <b>Permissions</b>, <b>Repository permissions</b>, set <b>Contents</b> to <b>Read and write</b>.</li>
+        <li>Tap <b>Generate token</b> and copy it. GitHub shows it only once.</li>
+      </ol>
+    </details>
+  </section>
+
+  <div id="manager" hidden>
+    <p class="notice good" id="connected-note"></p>
+
+    <!-- Step 2: the form -->
+    <section class="panel" id="form-panel">
+      <h2 id="form-title">Add an app or a new version</h2>
+      <p class="notice" id="mode-note" hidden></p>
+      <form id="form" class="form" novalidate>
+        <div class="field">
+          <label for="f-name">App name</label>
+          <input id="f-name" list="dl-names" maxlength="60" autocomplete="off">
+          <datalist id="dl-names"></datalist>
+          <small>Type the name of an app that is already here to add a new version to it.</small>
+        </div>
+        <div class="field">
+          <label for="f-desc">Description</label>
+          <textarea id="f-desc" maxlength="800"></textarea>
+        </div>
+        <div class="row two">
+          <div class="field">
+            <label for="f-cat">App category</label>
+            <input id="f-cat" list="dl-cats" maxlength="30" autocomplete="off">
+            <datalist id="dl-cats"></datalist>
+          </div>
+          <div class="field">
+            <label for="f-icon">App icon <span class="opt">(optional)</span></label>
+            <input id="f-icon" type="file" accept="image/*">
+          </div>
+        </div>
+
+        <div id="release-fields" class="form">
+          <div class="row two">
+            <div class="field">
+              <label for="f-os">OS type</label>
+              <select id="f-os"></select>
+            </div>
+            <div class="field">
+              <label for="f-arch">Architecture</label>
+              <input id="f-arch" list="dl-arch" maxlength="20" autocomplete="off">
+              <datalist id="dl-arch"></datalist>
+            </div>
+          </div>
+          <div class="row two">
+            <div class="field">
+              <label for="f-version">App version</label>
+              <input id="f-version" maxlength="20" placeholder="1.0.0" autocomplete="off">
+            </div>
+            <div class="field">
+              <label for="f-date">App release date</label>
+              <input id="f-date" type="date">
+            </div>
+          </div>
+          <div class="row two">
+            <div class="field">
+              <label for="f-file">App file</label>
+              <input id="f-file" type="file">
+            </div>
+            <div class="field">
+              <label for="f-size">Size</label>
+              <input id="f-size" maxlength="20" placeholder="Filled in from the file" autocomplete="off">
+            </div>
+          </div>
+        </div>
+
+        <p class="notice" id="f-message" hidden></p>
+        <button class="btn large" type="submit" id="f-go">Upload and publish</button>
+        <button class="btn ghost large" type="button" id="f-cancel" hidden>Cancel editing</button>
+      </form>
+    </section>
+
+    <section class="panel" id="progress-panel" hidden>
+      <h2>Saving</h2>
+      <ul class="progress" id="progress"></ul>
+      <div class="bar" id="bar" hidden><i></i></div>
+      <p class="hint" id="progress-note" hidden></p>
+    </section>
+
+    <section class="panel">
+      <h2>Apps on the site</h2>
+      <div id="manage-list"></div>
+    </section>
+
+    <p class="foot"><button class="btn ghost small" type="button" id="disconnect">Disconnect this device</button></p>
+  </div>
+</main>
+<script src="vault.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>

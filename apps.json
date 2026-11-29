@@ -1,0 +1,29 @@
+{
+  "apps": [
+    {
+      "id": "rian-dormitory",
+      "name": "Rian Dormitory",
+      "description": "The Rian Dormitory app: monthly dues and receipts, announcements and messages for residents, and a management dashboard for the admin. New residents register with their Student ID, then wait for the admin to approve the account.",
+      "category": "Lifestyle",
+      "icon": "rian-dormitory.svg",
+      "releases": [
+        {
+          "os": "Android",
+          "architecture": "arm64-v8a",
+          "version": "1.0.0",
+          "size": "32.2 MB",
+          "date": "2026-11-29",
+          "url": "https://github.com/andrianvillarosa36-max/app-vault/releases/download/v1.0.0/Rian-Dormitory.apk"
+        },
+        {
+          "os": "Android",
+          "architecture": "armeabi-v7a",
+          "version": "1.0.0",
+          "size": "36.1 MB",
+          "date": "2026-11-29",
+          "url": "https://github.com/andrianvillarosa36-max/app-vault/releases/download/v1.0.0armeabi-v7a/Rian-Dormitory.apk"
+        }
+      ]
+    }
+  ]
+}

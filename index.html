@@ -5,41 +5,37 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>APP Vault</title>
 <meta name="description" content="APP Vault: download apps directly, such as the Rian Dormitory app.">
-<meta name="theme-color" content="#f6f6f8" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0a0a0c" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f5f5f8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#09090b" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="app-vault-logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
 </head>
-<body data-page="list">
-<main class="wrap">
-  <header class="masthead">
-    <img class="brand-logo" src="app-vault-logo.svg" alt="" width="88" height="88">
-    <h1 class="brand-name">APP Vault</h1>
-  </header>
+<body data-page="home">
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="index.html"><img src="app-vault-logo.svg" alt="" width="36" height="36"><span>APP Vault</span></a>
+  </div>
+</header>
 
-  <section aria-labelledby="list-title">
-    <h2 id="list-title" class="section-title">Apps</h2>
-    <div class="card table-card">
-      <table class="apps">
-        <thead>
-          <tr>
-            <th scope="col">App name</th>
-            <th scope="col">App version</th>
-            <th scope="col">App architecture</th>
-            <th scope="col" class="col-install">Install</th>
-          </tr>
-        </thead>
-        <tbody id="app-rows">
-          <tr><td colspan="4" class="empty">Loading apps...</td></tr>
-        </tbody>
-      </table>
+<main class="wrap">
+  <section class="hero">
+    <h1>Find and install apps</h1>
+    <p>Apps you can download and install straight from this site.</p>
+    <div class="search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="search" type="search" placeholder="Search apps" aria-label="Search apps" autocomplete="off">
     </div>
-    <noscript><p class="note">Turn on JavaScript to see the list of apps.</p></noscript>
+    <div class="chips" id="chips" role="group" aria-label="Categories"></div>
   </section>
 
-  <p class="foot">Apps for Android</p>
+  <section aria-labelledby="list-title">
+    <div class="section-head"><h2 id="list-title">Latest apps</h2><span id="count"></span></div>
+    <div class="grid" id="grid"><p class="empty">Loading apps...</p></div>
+    <noscript><p class="empty">Turn on JavaScript to see the apps.</p></noscript>
+  </section>
+
+  <p class="foot">Apps for Android and more &middot; <a href="admin.html">Manage</a></p>
 </main>
-<script src="apps.js"></script>
 <script src="vault.js"></script>
 </body>
 </html>
