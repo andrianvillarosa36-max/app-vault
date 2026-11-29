@@ -27,6 +27,7 @@ window.APPS = [
         os: "Android",
         version: "1.0.0",
         architecture: "armeabi-v7a",
+        ListOnly: true,
         date: "2026-11-29",
         size: "",
         url: "https://github.com/andrianvillarosa36-max/app-vault/releases/download/v1.0.0armeabi-v7a/Rian-Dormitory.apk",
