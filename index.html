@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>APP Vault</title>
+<meta name="description" content="APP Vault: download apps directly, such as the Rian Dormitory app.">
+<meta name="theme-color" content="#f6f6f8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0a0a0c" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="app-vault-logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-page="list">
+<main class="wrap">
+  <header class="masthead">
+    <img class="brand-logo" src="app-vault-logo.svg" alt="" width="88" height="88">
+    <h1 class="brand-name">APP Vault</h1>
+  </header>
+
+  <section aria-labelledby="list-title">
+    <h2 id="list-title" class="section-title">Apps</h2>
+    <div class="card table-card">
+      <table class="apps">
+        <thead>
+          <tr>
+            <th scope="col">App name</th>
+            <th scope="col">App version</th>
+            <th scope="col" class="col-install">Install</th>
+          </tr>
+        </thead>
+        <tbody id="app-rows">
+          <tr><td colspan="3" class="empty">Loading apps...</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <noscript><p class="note">Turn on JavaScript to see the list of apps.</p></noscript>
+  </section>
+
+  <p class="foot">Apps for Android</p>
+</main>
+<script src="apps.js"></script>
+<script src="vault.js"></script>
+</body>
+</html>
