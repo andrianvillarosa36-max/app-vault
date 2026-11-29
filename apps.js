@@ -19,7 +19,7 @@ window.APPS = [
         version: "1.0.0",
         architecture: "arm64-v8a",
         date: "2026-11-29",                    // when this version came out (year-month-day), or "" to hide it
-        size: "",                              // for example "52 MB", or "" to hide it
+        size: "32.2MB",                              // for example "52 MB", or "" to hide it
         url: "https://github.com/andrianvillarosa36-max/app-vault/releases/download/v1.0.0/Rian-Dormitory.apk",
         button: "Download APK",
       },
@@ -29,7 +29,7 @@ window.APPS = [
         architecture: "armeabi-v7a",
         ListOnly: true,
         date: "2026-11-29",
-        size: "",
+        size: "36.1MB",
         url: "https://github.com/andrianvillarosa36-max/app-vault/releases/download/v1.0.0armeabi-v7a/Rian-Dormitory.apk",
         button: "Download APK",
       },
