@@ -59,11 +59,12 @@
     if (!rows) return;
     rows.textContent = "";
     if (!apps.length) {
-      rows.append(h("tr", {}, h("td", { colspan: "3", class: "empty", text: "No apps yet." })));
+      rows.append(h("tr", {}, h("td", { colspan: "4", class: "empty", text: "No apps yet." })));
       return;
     }
     apps.forEach(function (app) {
       var release = firstRelease(app);
+      var arch = release && release.architecture ? release.architecture : "-";
       var name = h("a", { class: "app-link", href: installPage(app) }, [
         h("img", { class: "app-icon", src: app.icon, alt: "", width: "52", height: "52", loading: "lazy" }),
         h("span", { class: "app-name", text: app.name }),
@@ -71,11 +72,13 @@
       rows.append(h("tr", {}, [
         h("td", {}, name),
         h("td", {}, h("span", { class: "pill", text: release ? release.version : "-" })),
+        h("td", {}, h("span", { class: "pill pill-arch", text: arch })),
         h("td", { class: "col-install" },
           h("a", { class: "btn", href: installPage(app), "aria-label": "Install " + app.name, text: "Install" })),
       ]));
     });
-  }
+    }
+  
 
   // ---------------------------------------------------------------- the install page
 
