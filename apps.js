@@ -23,6 +23,15 @@ window.APPS = [
         url: "https://github.com/andrianvillarosa36-max/app-vault/releases/download/v1.0.0/Rian-Dormitory.apk",
         button: "Download APK",
       },
+      {
+        os: "Android",
+        version: "1.0.0",
+        architecture: "armeabi-v7a",
+        date: "2026-11-29",
+        size: "",
+        url: "https://github.com/andrianvillarosa36-max/app-vault/releases/download/v1.0.0/Rian-Dormitory-armeabi-v7a.apk",
+        button: "Download APK",
+      },
     ],
   },
 ];
