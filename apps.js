@@ -19,7 +19,7 @@ window.APPS = [
         version: "1.0.0",
         date: "2026-11-29",                    // when this version came out (year-month-day), or "" to hide it
         size: "",                              // for example "52 MB", or "" to hide it
-        url: "https://github.com/andrianvillarosa36-max/app-vault/releases/edit/v1.0.0",
+        url: "https://github.com/andrianvillarosa36-max/app-vault/releases/download/v1.0.0/Rian-Dormitory.zip",
         button: "Download APK",
       },
     ],
