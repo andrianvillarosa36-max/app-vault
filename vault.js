@@ -88,6 +88,64 @@
 
   V.installPage = function (app) { return "app.html?id=" + encodeURIComponent(app.id); };
 
+  // ---------------------------------------------------------------- download counts
+  // GitHub counts the downloads of each file attached to a Release. Files saved inside the repository have no count.
+
+  var COUNT_KEY = "vault.counts.";
+  var COUNT_AGE = 5 * 60 * 1000;   // ask GitHub again after 5 minutes (it limits how often visitors can ask)
+
+  function countsFor(repo) {
+    var saved = null;
+    try { saved = JSON.parse(localStorage.getItem(COUNT_KEY + repo)); } catch (e) { /* storage is off */ }
+    if (saved && Date.now() - saved.time < COUNT_AGE) return Promise.resolve(saved.counts);
+    var stop = new AbortController();
+    var timer = setTimeout(function () { stop.abort(); }, 4000);   // never hold the page up for long
+    return fetch("https://api.github.com/repos/" + repo + "/releases?per_page=100", { signal: stop.signal })
+      .then(function (response) {
+        if (!response.ok) throw new Error("No counts.");
+        return response.json();
+      })
+      .then(function (releases) {
+        var counts = {};
+        releases.forEach(function (release) {
+          (release.assets || []).forEach(function (asset) {
+            counts[String(asset.browser_download_url).toLowerCase()] = asset.download_count;
+          });
+        });
+        try { localStorage.setItem(COUNT_KEY + repo, JSON.stringify({ time: Date.now(), counts: counts })); } catch (e) { /* storage is off */ }
+        return counts;
+      })
+      .catch(function () { return saved ? saved.counts : {}; })   // offline or limit reached: use the last numbers
+      .finally(function () { clearTimeout(timer); });
+  }
+
+  // Adds "downloads" to every build GitHub has a count for.
+  V.addCounts = function (apps) {
+    var repos = {};
+    apps.forEach(function (app) {
+      V.releasesOf(app).forEach(function (release) {
+        var match = /^https:\/\/github\.com\/([^\/]+\/[^\/]+)\/releases\/download\//i.exec(V.downloadUrl(release));
+        if (match) (repos[match[1]] = repos[match[1]] || []).push(release);
+      });
+    });
+    return Promise.all(Object.keys(repos).map(function (repo) {
+      return countsFor(repo).then(function (counts) {
+        repos[repo].forEach(function (release) {
+          var count = counts[V.downloadUrl(release).toLowerCase()];
+          if (typeof count === "number") release.downloads = count;
+        });
+      });
+    })).then(function () { return apps; });
+  };
+
+  // "12 downloads" for these builds together, or "" when there is no count.
+  function downloadsText(releases) {
+    var known = releases.filter(function (r) { return typeof r.downloads === "number"; });
+    if (!known.length) return "";
+    var total = known.reduce(function (sum, r) { return sum + r.downloads; }, 0);
+    return total.toLocaleString("en") + (total === 1 ? " download" : " downloads");
+  }
+
   function categoriesOf(apps) {
     var counts = {};
     apps.forEach(function (app) {
@@ -136,6 +194,8 @@
         if (release.os) tags.push(h("li", { class: "tag", text: release.os }));
         if (release.size) tags.push(h("li", { class: "tag", text: release.size }));
       }
+      var total = downloadsText(V.releasesOf(app));
+      if (total) tags.push(h("li", { class: "tag", text: total }));
       var archs = archsOf(app);
       var main = h("a", { class: "card-main", href: V.installPage(app) }, [
         h("h3", { class: "card-name", text: app.name }),
@@ -224,6 +284,7 @@
       ["Release date", V.prettyDate(release.date) || "-"],
       ["File type", V.fileType(release) || "-"],
     ];
+    if (typeof release.downloads === "number") rows.push(["Downloads", release.downloads.toLocaleString("en")]);
     return h("section", { class: "panel" }, [
       h("h2", { text: "Information" }),
       h("table", { class: "info" }, h("tbody", {}, rows.map(function (row) {
@@ -266,7 +327,10 @@
       icon,
       h("div", {}, [
         h("h1", { class: "app-title", text: app.name }),
-        h("ul", { class: "meta" }, [h("li", { class: "tag accent", text: app.category || "Other" })]),
+        h("ul", { class: "meta" }, [
+          h("li", { class: "tag accent", text: app.category || "Other" }),
+          downloadsText(releases) ? h("li", { class: "tag", text: downloadsText(releases) }) : null,
+        ]),
       ]),
     ]));
 
@@ -275,7 +339,7 @@
     var files = h("div", { class: "files" });
     releases.forEach(function (release) {
       var title = [release.os, release.architecture].filter(Boolean).join(" \u00b7 ") || "File";
-      var detail = ["Version " + release.version, release.size, V.prettyDate(release.date)].filter(Boolean).join(" \u00b7 ");
+      var detail = ["Version " + release.version, release.size, V.prettyDate(release.date), downloadsText([release])].filter(Boolean).join(" \u00b7 ");
       var url = V.downloadUrl(release);
       var pick = h("button", { class: "pick", type: "button", "aria-pressed": "false" }, [
         h("span", { class: "check", "aria-hidden": "true" }),
@@ -349,7 +413,7 @@
 
   var page = document.body.getAttribute("data-page");
   if (page === "home" || page === "app") {
-    V.loadApps().then(function (apps) {
+    V.loadApps().then(V.addCounts).then(function (apps) {
       if (page === "home") renderHome(apps);
       else renderApp(apps);
     }).catch(function (error) {
