@@ -11,7 +11,7 @@
 
   var TOKEN_KEY = "vault.token";
   var REPO_KEY = "vault.repo";
-  var MAX_REPO_FILE = 75 * 1024 * 1024;   // the biggest file the fallback (saving inside the repository) is asked to carry
+  var MAX_REPO_FILE = 25 * 1024 * 1024;   // the biggest file the fallback (saving inside the repository) is asked to carry
   var DEFAULT_CATEGORIES = ["Education", "Lifestyle", "Productivity", "Social", "Tools", "Utilities", "Games", "Other"];
   var ARCHITECTURES = {
     Android: ["arm64-v8a", "armeabi-v7a", "x86_64", "x86", "universal"],
@@ -184,8 +184,8 @@
   // Second choice, when the browser blocks the upload address: the file goes into the repository itself.
   async function storeInRepo(file, filename) {
     if (file.size > MAX_REPO_FILE) {
-      throw problem("The browser blocked the direct upload, and this file is too big (" + V.formatSize(file.size) +
-        ") to save inside the repository instead. Upload it on the repository's Releases page by hand.", 0, false);
+      throw problem("This file (" + V.formatSize(file.size) + ") is too big to upload from this page. " +
+        "Upload it on the repository's Releases page, then paste its download link into the form.", 0, false);
     }
     var path = "files/" + filename;
     var base64 = await fileToBase64(file);
@@ -234,6 +234,7 @@
 
   // Removes what a release (or an icon) left on GitHub. Returns a short note when something could not be removed.
   async function removeStored(item) {
+    if (item.external) return "";   // added by link: the person manages that file
     try {
       var tag = item.tag;
       if (!tag) {
@@ -276,6 +277,7 @@
       date: $("f-date").value,
       size: $("f-size").value.trim(),
       file: file,
+      link: $("f-link").value.trim(),
       icon: icon,
     };
   }
@@ -288,7 +290,9 @@
     if (S.mode === "edit") return "";
     if (!/^[0-9A-Za-z][0-9A-Za-z._+-]{0,19}$/.test(v.version)) return "Enter the app version, for example 1.0.0.";
     if (!/^\d{4}-\d{2}-\d{2}$/.test(v.date)) return "Pick the release date.";
-    if (S.mode === "release" && !v.file) return "Choose the app file to upload.";
+    if (v.file && v.link) return "Use either an app file or a download link, not both.";
+    if (v.link && !/^https:\/\/\S+$/.test(v.link)) return "The download link must start with https://";
+    if (S.mode === "release" && !v.file && !v.link) return "Choose the app file or paste a download link.";
     return "";
   }
 
@@ -426,9 +430,19 @@
     if (existing && (existing.releases || []).some(function (r) { return r.os === v.os && r.architecture === architecture && r.version === v.version; })) {
       throw problem("This version already exists for " + v.os + " " + architecture + ". Change the version or remove the old one first.", 0, false);
     }
-    var labels = v.icon ? ["Saving the icon", "Uploading the file", "Saving the app details"] : ["Uploading the file", "Saving the app details"];
+    var labels = [v.link ? "Using your link" : "Uploading the file"].concat(v.icon ? ["Saving the icon"] : [], ["Saving the app details"]);
     var steps = startProgress(labels);
     var step = 0;
+
+    steps.now(step);
+    var stored = { url: v.link, external: true };
+    if (v.file) {
+      var base = [id, v.version, v.os, architecture].map(clean).join("-").toLowerCase();
+      var filename = base + "." + extensionOf(v.file.name);
+      stored = await storeFile(v.file, filename, base, v.name + " " + v.version + " (" + v.os + " " + architecture + ")");
+      setBar(1);
+    }
+    steps.done(step++);
 
     var iconPath = "";
     if (v.icon) {
@@ -438,14 +452,9 @@
     }
 
     steps.now(step);
-    var base = [id, v.version, v.os, architecture].map(clean).join("-").toLowerCase();
-    var filename = base + "." + extensionOf(v.file.name);
-    var stored = await storeFile(v.file, filename, base, v.name + " " + v.version + " (" + v.os + " " + architecture + ")");
-    setBar(1);
-    steps.done(step++);
-
-    steps.now(step);
-    var release = { os: v.os, architecture: architecture, version: v.version, size: v.size || V.formatSize(v.file.size), sizeBytes: v.file.size, date: v.date, url: stored.url };
+    var release = { os: v.os, architecture: architecture, version: v.version, size: v.size || (v.file ? V.formatSize(v.file.size) : ""), date: v.date, url: stored.url };
+    if (v.file) release.sizeBytes = v.file.size;
+    if (stored.external) release.external = true;
     if (stored.tag) release.tag = stored.tag;
     if (stored.path) release.path = stored.path;
     await mutate(function (apps) {
@@ -510,6 +519,8 @@
       stored = await storeFile(v.file, filename, base, app.name + " " + v.version + " (" + v.os + " " + architecture + ")");
       setBar(1);
       steps.done(step++);
+    } else if (v.link && v.link !== old.url) {
+      stored = { url: v.link, external: true };
     }
 
     steps.now(step);
@@ -525,7 +536,10 @@
       build.size = size;
       if (stored) {
         build.url = stored.url;
-        build.sizeBytes = v.file.size;
+        if (v.file) build.sizeBytes = v.file.size;
+        else delete build.sizeBytes;
+        delete build.external;
+        if (stored.external) build.external = true;
         delete build.tag;
         delete build.path;
         if (stored.tag) build.tag = stored.tag;
@@ -626,7 +640,7 @@
   }
 
   async function deleteRelease(app, release) {
-    if (S.busy || !window.confirm("Remove " + [release.os, release.architecture, "version " + release.version].filter(Boolean).join(" ") + " of " + app.name + "? The file is deleted too.")) return;
+    if (S.busy || !window.confirm("Remove " + [release.os, release.architecture, "version " + release.version].filter(Boolean).join(" ") + " of " + app.name + (release.external ? "? The file stays on GitHub." : "? The file is deleted too."))) return;
     setBusy(true);
     try {
       await mutate(function (apps) {
