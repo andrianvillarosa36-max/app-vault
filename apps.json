@@ -4,7 +4,7 @@
       "id": "rian-dormitory",
       "name": "Rian Dormitory",
       "description": "The Rian Dormitory app: monthly dues and receipts, announcements and messages for residents, and a management dashboard for the admin. New residents register with their Student ID, then wait for the admin to approve the account.",
-      "category": "Education",
+      "category": "Social",
       "icon": "icons/rian-dormitory-mx2p2m4x.png",
       "releases": [
         {
